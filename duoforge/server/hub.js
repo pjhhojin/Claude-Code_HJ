@@ -1,5 +1,6 @@
 import { EventEmitter } from 'node:events';
 import fs from 'node:fs';
+import os from 'node:os';
 import path from 'node:path';
 import { ClaudeAgent } from './agents/claude.js';
 import { CodexAgent } from './agents/codex.js';
@@ -128,6 +129,11 @@ export class Hub extends EventEmitter {
     if (!dir || !path.isAbsolute(dir)) throw new HubError('프로젝트 폴더의 전체 경로가 필요합니다.');
     dir = path.resolve(dir);
     if (this.store.projects.some((p) => p.path === dir)) throw new HubError('이미 등록된 폴더입니다.');
+    // 등록하면 폴더 전체를 git에 저장하므로 드라이브나 사용자 폴더를 통째로 받지 않는다
+    const toHome = path.relative(dir, os.homedir());
+    if (path.parse(dir).root === dir || !(toHome.startsWith('..') || path.isAbsolute(toHome))) {
+      throw new HubError('드라이브나 사용자 폴더 전체는 프로젝트로 쓸 수 없습니다. 게임 폴더를 고르거나 새 폴더 이름을 적어 주세요.');
+    }
     if (!fs.existsSync(dir)) {
       if (!create) throw new HubError('폴더가 없습니다.');
       fs.mkdirSync(dir, { recursive: true });

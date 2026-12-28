@@ -83,7 +83,7 @@ export function connect() {
     store.online = false;
     emit();
     // 인증이 풀린 것인지, 허브가 꺼진 것인지 구분한다
-    const s = await fetch('/api/fs').then((r) => r.status, () => 0);
+    const s = await fetch('/api/ping').then((r) => r.status, () => 0);
     if (s === 401) {
       store.paired = false;
       return emit();

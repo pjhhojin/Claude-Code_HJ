@@ -44,8 +44,26 @@ async function readBody(req) {
   throw new HubError('잘못된 JSON입니다.');
 }
 
-function listDir(dir) {
-  dir = path.resolve(dir || os.homedir());
+/** Windows에서는 드라이브마다 최상위가 따로라 "상위 폴더"만으로는 옮겨 갈 수 없다. */
+export async function listDrives(platform = process.platform, access = fs.promises.access) {
+  if (platform !== 'win32') return [];
+  const found = await Promise.all(
+    [...'CDEFGHIJKLMNOPQRSTUVWXYZAB'].map((c) => {
+      const drive = `${c}:\\`;
+      let timer;
+      // 끊긴 네트워크 드라이브는 응답이 오래 걸리므로 기다리지 않는다
+      const late = new Promise((resolve) => (timer = setTimeout(resolve, 1500, null)));
+      return Promise.race([access(drive).then(() => drive, () => null), late]).finally(() => clearTimeout(timer));
+    }),
+  );
+  return found.filter(Boolean).sort();
+}
+
+async function listDir(dir) {
+  dir = (dir || '').trim().replace(/^"(.*)"$/, '$1') || os.homedir();
+  if (/^[a-z]:$/i.test(dir)) dir += path.sep; // "E:"만 쓰면 그 드라이브의 현재 폴더로 해석된다
+  if (!path.isAbsolute(dir)) throw new HubError('폴더의 전체 경로를 적어 주세요.');
+  dir = path.resolve(dir);
   let names;
   try {
     names = fs.readdirSync(dir, { withFileTypes: true });
@@ -57,6 +75,7 @@ function listDir(dir) {
     path: dir,
     sep: path.sep,
     parent: parent === dir ? null : parent,
+    drives: await listDrives(),
     dirs: names.filter((d) => d.isDirectory() && !d.name.startsWith('.')).map((d) => d.name).sort((a, b) => a.localeCompare(b)).slice(0, 500),
   };
 }
@@ -216,6 +235,7 @@ export class HttpServer {
     const id = '([\\w-]+)';
     const r = (method, pattern, fn) => [method, new RegExp(`^/api/${pattern}$`), fn];
     return [
+      r('GET', 'ping', () => ({ ok: true })),
       r('GET', 'fs', ({ q }) => listDir(q.get('path'))),
       r('POST', 'projects', ({ body }) => hub.addProject(body)),
       r('DELETE', `projects/${id}`, ({ p }) => hub.removeProject(p[0])),

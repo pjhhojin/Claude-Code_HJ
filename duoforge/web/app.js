@@ -128,7 +128,7 @@ const code = /^#pair=([\w-]+)$/.exec(location.hash)?.[1];
 if (code) {
   history.replaceState(null, '', '/'); // 1회용 코드를 주소창과 방문 기록에 남기지 않는다
   // 이미 연결된 기기면 코드를 쓰지 않는다. 켤 때마다 기기 목록이 늘어나지 않게 한다.
-  const known = await fetch('/api/fs').then((r) => r.ok, () => false);
+  const known = await fetch('/api/ping').then((r) => r.ok, () => false);
   if (!known) await api('POST', 'pair', { code, name: deviceName() }).catch((e) => toast(e.message, 'error'));
 }
 render(html`<${App} />`, document.getElementById('app'));

@@ -1,10 +1,12 @@
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
+import os from 'node:os';
 import path from 'node:path';
 import test from 'node:test';
 import { WebSocket } from 'ws';
 import { parseJson } from '../server/agents/codex.js';
 import * as S from '../server/agents/schemas.js';
+import { listDrives } from '../server/http.js';
 import { LockManager } from '../server/locks.js';
 import { startDuoForge } from '../server/index.js';
 import { until, tmp } from './helpers.js';
@@ -49,6 +51,22 @@ test('스키마는 Codex 구조화 출력 조건을 지킨다', () => {
 test('감싸진 JSON도 읽는다', () => {
   assert.deepEqual(parseJson('```json\n{"a":1}\n```'), { a: 1 });
   assert.equal(parseJson('없음'), undefined);
+});
+
+test('드라이브 목록: 있는 것만 보여 주고 응답 없는 드라이브는 기다리지 않는다', async () => {
+  const access = (d) => (['C:\\', 'E:\\'].includes(d) ? Promise.resolve() : d === 'Z:\\' ? new Promise(() => {}) : Promise.reject(new Error('없음')));
+  assert.deepEqual(await listDrives('win32', access), ['C:\\', 'E:\\']);
+  assert.deepEqual(await listDrives('linux', access), []);
+});
+
+test('드라이브나 사용자 폴더 전체는 프로젝트로 등록하지 않는다', async (t) => {
+  const app = await startDuoForge({ dir: tmp(), port: 0, demo: true });
+  t.after(() => app.stop());
+  for (const dir of [path.parse(os.homedir()).root, os.homedir(), path.dirname(os.homedir())]) {
+    await assert.rejects(app.hub.addProject({ path: dir, initGit: true }), /전체는 프로젝트로 쓸 수 없습니다/);
+  }
+  const p = await app.hub.addProject({ path: path.join(tmp(), 'my-game'), create: true, initGit: true });
+  assert.equal(p.name, 'my-game');
 });
 
 test('HTTP: 연결 코드는 한 번만 쓸 수 있고 인증 없이는 아무것도 못 한다', async (t) => {

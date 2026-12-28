@@ -134,7 +134,13 @@ export function AddProject({ onDone }) {
   const [fresh, setFresh] = useState('');
   const [needGit, setNeedGit] = useState(false);
   const [busy, setBusy] = useState(false);
-  const open = (p) => act(async () => setDir(await api('GET', `fs${p ? `?path=${encodeURIComponent(p)}` : ''}`)));
+  const [typed, setTyped] = useState('');
+  const open = (p) =>
+    act(async () => {
+      const d = await api('GET', `fs${p ? `?path=${encodeURIComponent(p)}` : ''}`);
+      setDir(d);
+      setTyped(d.path);
+    });
   useEffect(() => void open(), []);
   useEffect(() => setNeedGit(false), [dir?.path, fresh]);
   if (!dir) return html`<p class="hint">폴더를 불러오는 중…</p>`;
@@ -154,13 +160,21 @@ export function AddProject({ onDone }) {
   };
   return html`<div class="add-project">
     <h2>프로젝트 추가</h2>
-    <p class="path">${dir.path}</p>
+    ${dir.drives?.length > 1 &&
+    html`<div class="row drives" role="group" aria-label="드라이브">
+      ${dir.drives.map((d) => html`<button key=${d} type="button" aria-pressed=${dir.path.toUpperCase().startsWith(d)} onClick=${() => open(d)}>${d.slice(0, 2)}</button>`)}
+    </div>`}
+    <form class="path-form" onSubmit=${(e) => (e.preventDefault(), open(typed))}>
+      <input class="path" aria-label="폴더 경로" value=${typed} spellcheck="false" autocapitalize="off" onInput=${(e) => setTyped(e.target.value)} />
+      <button>이동</button>
+    </form>
     <ul class="dirs">
       ${dir.parent && html`<li><button type="button" onClick=${() => open(dir.parent)}>↑ 상위 폴더</button></li>`}
       ${dir.dirs.map((d) => html`<li key=${d}><button type="button" onClick=${() => open(join(d))}>${d}</button></li>`)}
       ${!dir.dirs.length && html`<li class="hint">하위 폴더가 없습니다.</li>`}
     </ul>
     <label class="field"><span>새 폴더를 만들려면 이름 입력</span><input value=${fresh} placeholder="예: my-game" onInput=${(e) => setFresh(e.target.value.replace(/[\\/]/g, ''))} /></label>
+    <p class="hint">등록할 폴더: <b class="path">${target}</b></p>
     ${needGit
       ? html`<div class="notice">
           <p>git으로 관리되지 않는 폴더입니다. 두 에이전트가 동시에 작업하고 결과를 되돌리려면 git이 필요합니다. <b>${target}</b>에 git 저장소를 만들고 지금 있는 파일을 첫 커밋으로 저장할까요?</p>
