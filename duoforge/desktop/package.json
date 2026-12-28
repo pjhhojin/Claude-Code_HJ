@@ -1,0 +1,42 @@
+{
+  "name": "duoforge-desktop",
+  "private": true,
+  "version": "0.1.0",
+  "description": "DuoForge 데스크톱 앱 포장",
+  "scripts": {
+    "start": "electron ..",
+    "build": "electron-builder"
+  },
+  "build": {
+    "publish": null,
+    "appId": "dev.duoforge.hub",
+    "productName": "DuoForge",
+    "directories": {
+      "app": "..",
+      "output": "dist"
+    },
+    "files": [
+      "**/*",
+      "!desktop/node_modules",
+      "!desktop/dist",
+      "!test",
+      "!README.md"
+    ],
+    "icon": "../web/icons/icon-512.png",
+    "win": {
+      "target": "nsis"
+    },
+    "mac": {
+      "target": "dmg",
+      "category": "public.app-category.developer-tools"
+    },
+    "linux": {
+      "target": "AppImage",
+      "category": "Development"
+    }
+  },
+  "devDependencies": {
+    "electron": "^45.8.2",
+    "electron-builder": "^26.18.0"
+  }
+}

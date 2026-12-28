@@ -1,0 +1,24 @@
+{
+  "name": "duoforge",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Claude Code와 Codex가 함께 게임을 만드는 제작 허브",
+  "type": "module",
+  "main": "desktop/main.js",
+  "engines": { "node": ">=20.11" },
+  "bin": { "duoforge": "bin/duoforge.js" },
+  "scripts": {
+    "start": "node bin/duoforge.js",
+    "demo": "node bin/duoforge.js --demo",
+    "desktop": "npm --prefix desktop start",
+    "desktop:install": "npm --prefix desktop install",
+    "desktop:build": "npm --prefix desktop run build",
+    "test": "node --test test/*.test.js"
+  },
+  "dependencies": {
+    "@anthropic-ai/claude-agent-sdk": "^0.3.358",
+    "htm": "^3.1.1",
+    "qrcode": "^1.5.4",
+    "ws": "^8.23.4"
+  }
+}
